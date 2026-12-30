@@ -1,47 +1,156 @@
+
 <!DOCTYPE html>
-
-<html lang=“en”>
-
+<html lang="en">
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Camera Consent</title>
 
-<meta charset=“UTF-8”>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
 
-<meta name=viewport content=“width=device-width, initial-scale=1”>
+    body {
+      margin: 0;
+      padding: 30px 18px;
+      font-family: Arial, sans-serif;
+      background: #111827;
+      color: white;
+      text-align: center;
+    }
 
-<title>Photo Studio</title>
+    .container {
+      max-width: 500px;
+      margin: auto;
+      background: #1f2937;
+      padding: 25px;
+      border-radius: 18px;
+    }
 
-<style>
+    h1 {
+      color: #60a5fa;
+    }
 
-body {
+    p {
+      line-height: 1.6;
+      color: #d1d5db;
+    }
 
-  font-family: Arial, sans-serif;
+    button {
+      width: 100%;
+      padding: 15px;
+      margin: 8px 0;
+      border: none;
+      border-radius: 10px;
+      background: #2563eb;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
 
-  background: #111827;
+    button.stop {
+      background: #dc2626;
+    }
 
-  color: white;
+    video, canvas {
+      width: 100%;
+      margin-top: 15px;
+      border-radius: 12px;
+      background: black;
+    }
 
-  text-align: center;
+    #status {
+      margin-top: 15px;
+      color: #93c5fd;
+    }
 
-  padding: 35px 18px;
+    #photo {
+      display: none;
+    }
+  </style>
+</head>
 
-}
+<body>
+  <div class="container">
+    <h1>Camera Consent</h1>
 
-button {
+    <p>
+      This website would like to use your camera.
+      Your camera will only start after you press
+      the permission button.
+    </p>
 
-  padding: 14px 22px;
+    <p>
+      Photos are not uploaded or stored by this demo.
+    </p>
 
-  border: 0;
+    <button id="start">I Agree - Start Camera</button>
+    <button id="capture">Take Photo</button>
+    <button id="stop" class="stop">Stop Camera</button>
 
-  border-radius: 10px;
+    <video id="video" autoplay playsinline></video>
 
-  background: #2563eb;
+    <canvas id="photo"></canvas>
 
-  color: white;
+    <p id="status">Camera is off.</p>
+  </div>
 
-  font-size: 16px;
+  <script>
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("photo");
+    const status = document.getElementById("status");
 
-}
+    let stream = null;
 
-video, img {
+    document.getElementById("start").onclick = async () => {
+      try {
+        if (!navigator.mediaDevices ||
+            !navigator.mediaDevices.getUserMedia) {
+          status.textContent =
+            "Camera requires HTTPS and a supported browser.";
+          return;
+        }
 
-  width: 100%;
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+          audio: false
+        });
+
+        video.srcObject = stream;
+        status.textContent = "Camera is active. You gave permission.";
+      } catch (error) {
+        status.textContent =
+          "Camera permission denied or unavailable.";
+      }
+    };
+
+    document.getElementById("capture").onclick = () => {
+      if (!stream) {
+        status.textContent = "Please start the camera first.";
+        return;
+      }
+
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+
+      canvas.getContext("2d").drawImage(
+        video, 0, 0, canvas.width, canvas.height
+      );
+
+      canvas.style.display = "block";
+      status.textContent = "Photo captured on this device.";
+    };
+
+    document.getElementById("stop").onclick = () => {
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+      }
+
+      video.srcObject = null;
+      status.textContent = "Camera is off.";
+    };
+  </script>
+</body>
+</html>
